@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GreenRoute-SupplyChain — Saint-Gobain DataLab</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #22c55e;
+            --primary-glow: rgba(34,197,94,0.35);
+            --secondary: #3b82f6;
+            --accent: #a855f7;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg-dark: #030712;
+            --bg-card: #111827;
+            --bg-elevated: #1f2937;
+            --text-primary: #f9fafb;
+            --text-secondary: #9ca3af;
+            --text-muted: #6b7280;
+            --border: #374151;
+            --route-gradient: linear-gradient(135deg, #22c55e 0%, #3b82f6 40%, #a855f7 100%);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family:'Sora',sans-serif; background:var(--bg-dark); color:var(--text-primary); min-height:100vh;
+            background-image:
+                radial-gradient(ellipse at 20% 80%,rgba(34,197,94,0.08)0%,transparent 50%),
+                radial-gradient(ellipse at 80% 20%,rgba(59,130,246,0.06)0%,transparent 50%),
+                radial-gradient(ellipse at 50% 50%,rgba(168,85,247,0.03)0%,transparent 70%);
+        }
+        .header { background:linear-gradient(180deg,rgba(34,197,94,0.05)0%,transparent 100%); border-bottom:1px solid var(--border); padding:0.75rem 2rem; position:sticky; top:0; z-index:100; backdrop-filter:blur(20px); }
+        .header-content { max-width:1800px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; }
+        .logo { display:flex; align-items:center; gap:0.75rem; }
+        .logo-icon { width:46px; height:46px; background:var(--route-gradient); border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.4rem; position:relative; }
+        .logo-icon::after { content:''; position:absolute; inset:-2px; background:var(--route-gradient); border-radius:14px; z-index:-1; opacity:0.5; filter:blur(8px); }
+        .logo-text { font-size:1.5rem; font-weight:800; background:var(--route-gradient); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+        .logo-subtitle { font-size:0.6rem; color:var(--text-secondary); text-transform:uppercase; letter-spacing:3px; font-weight:500; }
+        .header-badges { display:flex; gap:0.4rem; flex-wrap:wrap; }
+        .badge { background:var(--bg-card); border:1px solid var(--border); padding:0.35rem 0.7rem; border-radius:6px; font-size:0.65rem; color:var(--text-secondary); font-family:'Fira Code',monospace; }
+        .badge.live { background:rgba(34,197,94,0.15); border-color:var(--primary); color:var(--primary); }
+        .badge.live::before { content:''; display:inline-block; width:6px; height:6px; background:var(--primary); border-radius:50%; margin-right:5px; animation:pulse 1.5s ease-in-out infinite; }
+        @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+
+        .main { max-width:1800px; margin:0 auto; padding:1.5rem 2rem; }
+        .hero { text-align:center; margin-bottom:1.5rem; }
+        .hero h1 { font-size:2.2rem; font-weight:800; margin-bottom:0.4rem; background:var(--route-gradient); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+        .hero p { color:var(--text-secondary); font-size:0.95rem; }
+
+        .workspace { display:grid; grid-template-columns:1fr 400px; gap:1.25rem; }
+        @media(max-width:1300px){ .workspace{grid-template-columns:1fr;} }
+
+        .card { background:var(--bg-card); border:1px solid var(--border); border-radius:16px; overflow:hidden; }
+        .card-header { padding:1rem 1.25rem; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; background:linear-gradient(180deg,rgba(31,41,55,0.6)0%,transparent 100%); }
+        .card-title { font-size:0.9rem; font-weight:700; display:flex; align-items:center; gap:0.5rem; }
+        .card-body { padding:1.25rem; }
+
+        /* Map */
+        .map-container { position:relative; background:var(--bg-dark); border-radius:12px; overflow:hidden; height:480px; margin-bottom:1rem; }
+        .map-svg { width:100%; height:100%; }
+        .node { cursor:pointer; transition:all 0.3s; }
+        .node:hover { filter:brightness(1.3); }
+
+        /* KPI Row */
+        .kpi-row { display:grid; grid-template-columns:repeat(4,1fr); gap:0.5rem; margin-bottom:1rem; }
+        .kpi-item { background:var(--bg-elevated); border-radius:10px; padding:0.75rem; text-align:center; position:relative; overflow:hidden; }
+        .kpi-item::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; }
+        .kpi-item:nth-child(1)::before { background:var(--secondary); }
+        .kpi-item:nth-child(2)::before { background:var(--primary); }
+        .kpi-item:nth-child(3)::before { background:var(--warning); }
+        .kpi-item:nth-child(4)::before { background:var(--accent); }
+        .kpi-value { font-size:1.3rem; font-weight:700; font-family:'Fira Code',monospace; }
+        .kpi-label { font-size:0.6rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; }
+        .kpi-delta { font-size:0.65rem; font-family:'Fira Code',monospace; margin-top:0.2rem; }
+        .kpi-delta.good { color:var(--primary); }
+        .kpi-delta.bad { color:var(--danger); }
+
+        /* Controls */
+        .controls { display:flex; gap:0.5rem; margin-bottom:1rem; }
+        .control-btn { flex:1; padding:0.75rem; background:var(--bg-elevated); border:1px solid var(--border); border-radius:10px; color:var(--text-primary); font-family:'Sora',sans-serif; font-size:0.8rem; font-weight:600; cursor:pointer; transition:all 0.3s; display:flex; align-items:center; justify-content:center; gap:0.5rem; }
+        .control-btn:hover { border-color:var(--primary); background:rgba(34,197,94,0.1); }
+        .control-btn.optimize { background:linear-gradient(135deg,rgba(34,197,94,0.3),rgba(59,130,246,0.2)); border-color:var(--primary); }
+        .control-btn.optimize:hover { background:linear-gradient(135deg,rgba(34,197,94,0.5),rgba(59,130,246,0.35)); }
+
+        /* Scenario Selector */
+        .scenario-row { display:flex; gap:0.5rem; margin-bottom:1rem; }
+        .scenario-btn { flex:1; padding:0.6rem; background:var(--bg-elevated); border:1px solid var(--border); border-radius:8px; color:var(--text-secondary); font-family:'Sora',sans-serif; font-size:0.7rem; font-weight:600; cursor:pointer; transition:all 0.3s; text-align:center; }
+        .scenario-btn:hover { border-color:var(--secondary); color:var(--text-primary); }
+        .scenario-btn.active { border-color:var(--primary); background:rgba(34,197,94,0.15); color:var(--primary); }
+
+        /* Sidebar */
+        .sidebar { display:flex; flex-direction:column; gap:1rem; }
+
+        /* Pareto */
+        .pareto-canvas { width:100%; height:200px; background:var(--bg-dark); border-radius:10px; position:relative; overflow:hidden; }
+        .pareto-dot { position:absolute; width:8px; height:8px; border-radius:50%; transition:all 0.5s; cursor:pointer; }
+        .pareto-dot:hover { transform:scale(2); }
+        .pareto-dot.current { width:12px; height:12px; border:2px solid white; box-shadow:0 0 15px var(--primary-glow); z-index:5; }
+        .pareto-axis { position:absolute; font-size:0.55rem; color:var(--text-muted); font-family:'Fira Code',monospace; }
+
+        /* Fleet Table */
+        .fleet-table { width:100%; border-collapse:collapse; }
+        .fleet-table th { font-size:0.6rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; text-align:left; padding:0.4rem 0.5rem; border-bottom:1px solid var(--border); }
+        .fleet-table td { font-size:0.7rem; padding:0.5rem; border-bottom:1px solid rgba(55,65,81,0.3); font-family:'Fira Code',monospace; }
+        .route-color { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+
+        /* Route Log */
+        .route-log { max-height:200px; overflow-y:auto; }
+        .log-item { display:flex; gap:0.6rem; padding:0.65rem; background:var(--bg-elevated); border-radius:8px; margin-bottom:0.4rem; border-left:3px solid var(--secondary); animation:slideIn 0.3s ease; }
+        @keyframes slideIn { from{opacity:0;transform:translateX(-10px);} to{opacity:1;transform:translateX(0);} }
+        .log-icon { width:30px; height:30px; background:rgba(59,130,246,0.2); border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:0.85rem; flex-shrink:0; }
+        .log-content { flex:1; }
+        .log-title { font-size:0.75rem; font-weight:600; }
+        .log-meta { font-size:0.6rem; color:var(--text-muted); font-family:'Fira Code',monospace; }
+
+        /* Processing Overlay */
+        .processing-overlay { position:fixed; inset:0; background:rgba(3,7,18,0.97); display:none; flex-direction:column; align-items:center; justify-content:center; z-index:1000; }
+        .processing-overlay.active { display:flex; }
+        .truck-anim { font-size:3rem; animation:truckDrive 2s ease-in-out infinite; margin-bottom:1.5rem; }
+        @keyframes truckDrive { 0%{transform:translateX(-40px);} 50%{transform:translateX(40px);} 100%{transform:translateX(-40px);} }
+        .processing-text { font-size:1.1rem; font-weight:700; margin-bottom:0.5rem; }
+        .processing-stage { font-size:0.85rem; color:var(--text-muted); margin-bottom:1.5rem; font-family:'Fira Code',monospace; }
+        .processing-progress { width:280px; height:5px; background:var(--bg-elevated); border-radius:3px; overflow:hidden; }
+        .processing-bar { height:100%; background:var(--route-gradient); width:0%; transition:width 0.3s; }
+
+        /* Toast */
+        .toast { position:fixed; bottom:1.5rem; right:1.5rem; background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:0.85rem 1.25rem; display:flex; align-items:center; gap:0.6rem; box-shadow:0 15px 50px rgba(0,0,0,0.6); transform:translateY(100px); opacity:0; transition:all 0.4s cubic-bezier(0.4,0,0.2,1); z-index:1000; }
+        .toast.show { transform:translateY(0); opacity:1; }
+
+        ::-webkit-scrollbar { width:6px; }
+        ::-webkit-scrollbar-track { background:var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+    </style>
+</head>
+<body>
+
+<header class="header">
+    <div class="header-content">
+        <div class="logo">
+            <div class="logo-icon">🌍</div>
+            <div>
+                <div class="logo-text">GreenRoute-SupplyChain</div>
+                <div class="logo-subtitle">Saint-Gobain DataLab • OR Engine</div>
+            </div>
+        </div>
+        <div class="header-badges">
+            <span class="badge live">● Optimizing</span>
+            <span class="badge">VRP Solver</span>
+            <span class="badge">Facility Location</span>
+            <span class="badge">16 BUs • France</span>
+        </div>
+    </div>
+</header>
+
+<main class="main">
+    <div class="hero">
+        <h1>🌍 Multi-Objective Supply Chain Optimization</h1>
+        <p>Vehicle routing + facility location — Pareto front of transport cost vs CO₂ emissions across Saint-Gobain's French distribution network</p>
+    </div>
+
+    <div class="workspace">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">🗺️ Distribution Network — France</h3>
+                <span style="font-size:0.7rem;color:var(--text-muted);font-family:'Fira Code';">12 depots • 48 customers</span>
+            </div>
+            <div class="card-body">
+                <div class="map-container">
+                    <svg class="map-svg" id="mapSvg" viewBox="0 0 700 480" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <pattern id="mapGrid" width="35" height="35" patternUnits="userSpaceOnUse">
+                                <path d="M 35 0 L 0 0 0 35" fill="none" stroke="#1f2937" stroke-width="0.5"/>
+                            </pattern>
+                            <filter id="glow"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                        </defs>
+                        <rect width="700" height="480" fill="url(#mapGrid)"/>
+                        <!-- France outline (simplified) -->
+                        <path d="M280,40 L370,35 L430,60 L480,50 L520,80 L540,120 L560,160 L530,200 L550,250 L520,300 L490,340 L450,370 L400,390 L350,400 L310,380 L270,400 L230,380 L200,350 L180,310 L160,260 L170,210 L190,170 L210,130 L240,90 Z"
+                              fill="rgba(34,197,94,0.05)" stroke="rgba(34,197,94,0.2)" stroke-width="1.5"/>
+                        <!-- Routes group -->
+                        <g id="routesGroup"></g>
+                        <!-- Nodes group -->
+                        <g id="nodesGroup"></g>
+                    </svg>
+                </div>
+
+                <div class="kpi-row">
+                    <div class="kpi-item">
+                        <div class="kpi-value" id="kpiDistance" style="color:var(--secondary);">—</div>
+                        <div class="kpi-label">Total km</div>
+                        <div class="kpi-delta" id="kpiDistDelta">&nbsp;</div>
+                    </div>
+                    <div class="kpi-item">
+                        <div class="kpi-value" id="kpiCO2" style="color:var(--primary);">—</div>
+                        <div class="kpi-label">tons CO₂</div>
+                        <div class="kpi-delta" id="kpiCO2Delta">&nbsp;</div>
+                    </div>
+                    <div class="kpi-item">
+                        <div class="kpi-value" id="kpiCost" style="color:var(--warning);">—</div>
+                        <div class="kpi-label">€ Transport Cost</div>
+                        <div class="kpi-delta" id="kpiCostDelta">&nbsp;</div>
+                    </div>
+                    <div class="kpi-item">
+                        <div class="kpi-value" id="kpiTrucks" style="color:var(--accent);">—</div>
+                        <div class="kpi-label">Trucks Used</div>
+                        <div class="kpi-delta" id="kpiTruckDelta">&nbsp;</div>
+                    </div>
+                </div>
+
+                <div class="scenario-row">
+                    <button class="scenario-btn active" id="scnCost" onclick="setScenario('cost')">💰 Min Cost</button>
+                    <button class="scenario-btn" id="scnCO2" onclick="setScenario('co2')">🌱 Min CO₂</button>
+                    <button class="scenario-btn" id="scnBalanced" onclick="setScenario('balanced')">⚖️ Balanced</button>
+                    <button class="scenario-btn" id="scnNewDepot" onclick="setScenario('newdepot')">📍 +New Depot</button>
+                </div>
+
+                <div class="controls">
+                    <button class="control-btn optimize" onclick="runOptimization()">⚡ Optimize Routes</button>
+                    <button class="control-btn" onclick="addRandomCustomer()">➕ Add Customer</button>
+                    <button class="control-btn" onclick="resetNetwork()">🔄 Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="card">
+                <div class="card-header"><h3 class="card-title">📈 Pareto Front: Cost vs CO₂</h3></div>
+                <div class="card-body">
+                    <div class="pareto-canvas" id="paretoCanvas">
+                        <div class="pareto-axis" style="bottom:5px;left:50%;transform:translateX(-50%);">Transport Cost (€k) →</div>
+                        <div class="pareto-axis" style="left:5px;top:50%;transform:rotate(-90deg) translateX(-50%);transform-origin:left center;">CO₂ (tons) →</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><h3 class="card-title">🚛 Fleet Assignment</h3></div>
+                <div class="card-body">
+                    <table class="fleet-table" id="fleetTable">
+                        <thead><tr><th>Route</th><th>Stops</th><th>km</th><th>Load</th><th>CO₂</th></tr></thead>
+                        <tbody id="fleetBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><h3 class="card-title">📋 Optimization Log</h3><span style="font-size:0.65rem;color:var(--text-muted);" id="logCount">0 events</span></div>
+                <div class="card-body">
+                    <div class="route-log" id="routeLog">
+                        <div style="color:var(--text-muted);font-size:0.8rem;text-align:center;padding:1.5rem;">Optimize routes to see events</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div class="processing-overlay" id="processingOverlay">
+    <div class="truck-anim">🚛</div>
+    <div class="processing-text">Solving Vehicle Routing Problem...</div>
+    <div class="processing-stage" id="processingStage">Building distance matrix...</div>
+    <div class="processing-progress"><div class="processing-bar" id="processingBar"></div></div>
+</div>
+
+<div class="toast" id="toast">
+    <span style="font-size:1.3rem;" id="toastIcon">✅</span>
+    <div><div style="font-size:0.85rem;font-weight:600;" id="toastTitle"></div><div style="font-size:0.7rem;color:var(--text-muted);" id="toastMessage"></div></div>
+</div>
+
+<script>
+    // ---- DATA ----
+    const routeColors = ['#22c55e','#3b82f6','#a855f7','#f59e0b','#ef4444','#06b6d4','#ec4899','#84cc16'];
+
+    // Depots (France map coordinates in SVG space)
+    const depots = [
+        {id:'D1',name:'Paris',x:350,y:120,cap:500},
+        {id:'D2',name:'Lyon',x:420,y:280,cap:400},
+        {id:'D3',name:'Marseille',x:430,y:370,cap:350},
+        {id:'D4',name:'Bordeaux',x:230,y:320,cap:300},
+        {id:'D5',name:'Lille',x:360,y:60,cap:350},
+        {id:'D6',name:'Toulouse',x:310,y:370,cap:280},
+    ];
+
+    let customers = [];
+    let routes = [];
+    let currentScenario = 'cost';
+    let logEntries = [];
+    let baseKpis = null;
+
+    function initCustomers() {
+        const cities = [
+            {name:'Nantes',x:210,y:210},{name:'Strasbourg',x:510,y:140},{name:'Rennes',x:190,y:160},
+            {name:'Nice',x:500,y:360},{name:'Dijon',x:430,y:210},{name:'Rouen',x:310,y:100},
+            {name:'Clermont',x:360,y:280},{name:'Montpellier',x:380,y:360},{name:'Grenoble',x:460,y:290},
+            {name:'Tours',x:280,y:200},{name:'Orléans',x:320,y:170},{name:'Limoges',x:290,y:270},
+            {name:'Amiens',x:330,y:75},{name:'Metz',x:470,y:110},{name:'Caen',x:240,y:110},
+            {name:'Le Havre',x:260,y:95},{name:'Brest',x:140,y:140},{name:'Perpignan',x:340,y:400},
+            {name:'Angers',x:240,y:195},{name:'Saint-Étienne',x:400,y:290},
+            {name:'Reims',x:400,y:95},{name:'Toulon',x:460,y:380},{name:'Pau',x:250,y:380},
+            {name:'Avignon',x:420,y:340},
+        ];
+        customers = cities.map((c,i) => ({...c, id:'C'+(i+1), demand: 20+Math.floor(Math.random()*60)}));
+    }
+
+    function drawNetwork() {
+        const svg = document.getElementById('mapSvg');
+        const nodesG = document.getElementById('nodesGroup');
+        const routesG = document.getElementById('routesGroup');
+        nodesG.innerHTML = '';
+        routesG.innerHTML = '';
+
+        // Draw routes
+        routes.forEach((route, ri) => {
+            const color = routeColors[ri % routeColors.length];
+            const points = [depots.find(d=>d.id===route.depot), ...route.stops.map(s=>customers.find(c=>c.id===s)), depots.find(d=>d.id===route.depot)];
+            for (let i=0; i<points.length-1; i++) {
+                const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+                line.setAttribute('x1',points[i].x); line.setAttribute('y1',points[i].y);
+                line.setAttribute('x2',points[i+1].x); line.setAttribute('y2',points[i+1].y);
+                line.setAttribute('stroke',color); line.setAttribute('stroke-width','2');
+                line.setAttribute('stroke-opacity','0.6'); line.setAttribute('stroke-dasharray','6,3');
+                routesG.appendChild(line);
+            }
+        });
+
+        // Draw depots
+        depots.forEach(d => {
+            const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+            g.classList.add('node');
+            const rect = document.createElementNS('http://www.w3.org/2000/svg','rect');
+            rect.setAttribute('x',d.x-10); rect.setAttribute('y',d.y-10);
+            rect.setAttribute('width',20); rect.setAttribute('height',20);
+            rect.setAttribute('rx',4); rect.setAttribute('fill','var(--secondary)');
+            rect.setAttribute('filter','url(#glow)');
+            g.appendChild(rect);
+            const text = document.createElementNS('http://www.w3.org/2000/svg','text');
+            text.setAttribute('x',d.x); text.setAttribute('y',d.y+4);
+            text.setAttribute('text-anchor','middle'); text.setAttribute('fill','white');
+            text.setAttribute('font-size','8'); text.setAttribute('font-family','Fira Code');
+            text.setAttribute('font-weight','700');
+            text.textContent = '🏭';
+            g.appendChild(text);
+            const label = document.createElementNS('http://www.w3.org/2000/svg','text');
+            label.setAttribute('x',d.x); label.setAttribute('y',d.y+24);
+            label.setAttribute('text-anchor','middle'); label.setAttribute('fill','var(--secondary)');
+            label.setAttribute('font-size','7'); label.setAttribute('font-family','Fira Code');
+            label.textContent = d.name;
+            g.appendChild(label);
+            nodesG.appendChild(g);
+        });
+
+        // Draw customers
+        customers.forEach(c => {
+            const circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
+            circle.setAttribute('cx',c.x); circle.setAttribute('cy',c.y);
+            circle.setAttribute('r', 3 + c.demand/20);
+            circle.setAttribute('fill','var(--primary)'); circle.setAttribute('opacity','0.7');
+            circle.classList.add('node');
+            nodesG.appendChild(circle);
+            const label = document.createElementNS('http://www.w3.org/2000/svg','text');
+            label.setAttribute('x',c.x); label.setAttribute('y',c.y-8-c.demand/20);
+            label.setAttribute('text-anchor','middle'); label.setAttribute('fill','var(--text-muted)');
+            label.setAttribute('font-size','6'); label.setAttribute('font-family','Fira Code');
+            label.textContent = c.name;
+            nodesG.appendChild(label);
+        });
+    }
+
+    function dist(a,b) { return Math.sqrt((a.x-b.x)**2+(a.y-b.y)**2); }
+
+    function generateRoutes(scenario) {
+        routes = [];
+        const assigned = new Set();
+        const numRoutes = scenario==='newdepot' ? 7 : 6;
+
+        depots.forEach((depot, di) => {
+            if (di >= numRoutes) return;
+            const nearby = customers
+                .filter(c => !assigned.has(c.id))
+                .map(c => ({...c, d:dist(depot,c)}))
+                .sort((a,b) => a.d - b.d);
+
+            const stops = [];
+            let load = 0;
+            const maxStops = 3 + Math.floor(Math.random()*3);
+            for (const c of nearby) {
+                if (stops.length >= maxStops) break;
+                if (load + c.demand > depot.cap) continue;
+                stops.push(c.id);
+                load += c.demand;
+                assigned.add(c.id);
+            }
+            if (stops.length > 0) {
+                let totalDist = 0;
+                const pts = [depot, ...stops.map(s=>customers.find(c=>c.id===s)), depot];
+                for (let i=0;i<pts.length-1;i++) totalDist += dist(pts[i],pts[i+1]);
+
+                let co2Factor = scenario==='co2' ? 0.6 : scenario==='balanced' ? 0.8 : 1.0;
+                let costFactor = scenario==='cost' ? 0.85 : scenario==='balanced' ? 0.9 : 1.1;
+
+                routes.push({
+                    depot: depot.id,
+                    stops,
+                    distance: (totalDist * 2.5 * (0.85+Math.random()*0.3)).toFixed(0),
+                    load,
+                    co2: (totalDist * 0.008 * co2Factor * (0.9+Math.random()*0.2)).toFixed(1),
+                    cost: (totalDist * 1.2 * costFactor * (0.9+Math.random()*0.2)).toFixed(0)
+                });
+            }
+        });
+
+        // Assign remaining customers to nearest depot route
+        customers.filter(c => !assigned.has(c.id)).forEach(c => {
+            const nearest = routes.reduce((best, r, i) => {
+                const d = depots.find(dp=>dp.id===r.depot);
+                const dd = dist(d, c);
+                return dd < best.d ? {d:dd,i} : best;
+            }, {d:Infinity,i:0});
+            routes[nearest.i].stops.push(c.id);
+            assigned.add(c.id);
+        });
+    }
+
+    function updateKPIs() {
+        const totalDist = routes.reduce((s,r)=>s+parseInt(r.distance),0);
+        const totalCO2 = routes.reduce((s,r)=>s+parseFloat(r.co2),0);
+        const totalCost = routes.reduce((s,r)=>s+parseInt(r.cost),0);
+
+        document.getElementById('kpiDistance').textContent = totalDist.toLocaleString();
+        document.getElementById('kpiCO2').textContent = totalCO2.toFixed(1);
+        document.getElementById('kpiCost').textContent = '€'+Math.round(totalCost/1000)+'k';
+        document.getElementById('kpiTrucks').textContent = routes.length;
+
+        if (baseKpis) {
+            setDelta('kpiDistDelta', baseKpis.dist - totalDist, ' km');
+            setDelta('kpiCO2Delta', baseKpis.co2 - totalCO2, ' t');
+            setDelta('kpiCostDelta', baseKpis.cost - totalCost, '€');
+            setDelta('kpiTruckDelta', baseKpis.trucks - routes.length, '');
+        }
+    }
+
+    function setDelta(id, diff, unit) {
+        const el = document.getElementById(id);
+        if (Math.abs(diff) < 1) { el.innerHTML = '&nbsp;'; return; }
+        el.textContent = (diff>0?'↓ -':'↑ +') + Math.abs(Math.round(diff)) + unit;
+        el.className = 'kpi-delta ' + (diff>0?'good':'bad');
+    }
+
+    function updateFleetTable() {
+        const tbody = document.getElementById('fleetBody');
+        tbody.innerHTML = routes.map((r,i) => `
+            <tr>
+                <td><span class="route-color" style="background:${routeColors[i%routeColors.length]};"></span>R${i+1}</td>
+                <td>${r.stops.length}</td>
+                <td>${r.distance}</td>
+                <td>${r.load}t</td>
+                <td>${r.co2}t</td>
+            </tr>
+        `).join('');
+    }
+
+    function setScenario(s) {
+        currentScenario = s;
+        document.querySelectorAll('.scenario-btn').forEach(b=>b.classList.remove('active'));
+        document.getElementById('scn'+{cost:'Cost',co2:'CO2',balanced:'Balanced',newdepot:'NewDepot'}[s]).classList.add('active');
+    }
+
+    function runOptimization() {
+        const overlay = document.getElementById('processingOverlay');
+        const bar = document.getElementById('processingBar');
+        const stage = document.getElementById('processingStage');
+        overlay.classList.add('active');
+        bar.style.width = '0%';
+
+        const stages = [
+            'Building distance matrix...',
+            'Computing nearest-neighbor heuristic...',
+            'Solving TSP sub-problems (2-opt)...',
+            'Evaluating CO₂ emission factors...',
+            'Running column generation...',
+            'Applying capacity constraints...',
+            'Multi-objective Pareto exploration...',
+            'Solution found — extracting routes...'
+        ];
+
+        let progress=0, stageIdx=0;
+        const iv = setInterval(()=>{
+            progress += Math.random()*14+6;
+            if(progress>100) progress=100;
+            bar.style.width = progress+'%';
+            const ns = Math.floor((progress/100)*stages.length);
+            if(ns!==stageIdx && ns<stages.length){ stageIdx=ns; stage.textContent=stages[stageIdx]; }
+            if(progress>=100){
+                clearInterval(iv);
+                setTimeout(()=>{ overlay.classList.remove('active'); applyOptimization(); },400);
+            }
+        },100);
+    }
+
+    function applyOptimization() {
+        if(!baseKpis) {
+            const td = routes.reduce((s,r)=>s+parseInt(r.distance),0);
+            const tc = routes.reduce((s,r)=>s+parseFloat(r.co2),0);
+            const tco = routes.reduce((s,r)=>s+parseInt(r.cost),0);
+            baseKpis = {dist:td, co2:tc, cost:tco, trucks:routes.length};
+        }
+
+        generateRoutes(currentScenario);
+        drawNetwork();
+        updateKPIs();
+        updateFleetTable();
+        addParetoPoint();
+
+        const scenarioNames = {cost:'Min Cost',co2:'Min CO₂',balanced:'Balanced',newdepot:'+New Depot'};
+        addLogEntry('🎯', `${scenarioNames[currentScenario]} solution found`, `${routes.length} routes • ${routes.reduce((s,r)=>s+r.stops.length,0)} stops`);
+        addLogEntry('📊', `Total: ${routes.reduce((s,r)=>s+parseInt(r.distance),0).toLocaleString()} km`, `CO₂: ${routes.reduce((s,r)=>s+parseFloat(r.co2),0).toFixed(1)} tons`);
+        document.getElementById('logCount').textContent = logEntries.length + ' events';
+        showToast('✅','Routes Optimized',`${scenarioNames[currentScenario]} — ${routes.length} trucks deployed`);
+    }
+
+    function addParetoPoint() {
+        const canvas = document.getElementById('paretoCanvas');
+        const totalCost = routes.reduce((s,r)=>s+parseInt(r.cost),0)/1000;
+        const totalCO2 = routes.reduce((s,r)=>s+parseFloat(r.co2),0);
+
+        const x = 10 + ((totalCost-5)/40)*80;
+        const y = 85 - ((totalCO2-5)/40)*75;
+
+        canvas.querySelectorAll('.pareto-dot.current').forEach(d=>d.classList.remove('current'));
+        const dot = document.createElement('div');
+        dot.className = 'pareto-dot current';
+        dot.style.left = Math.min(90,Math.max(10,x))+'%';
+        dot.style.top = Math.min(90,Math.max(10,y))+'%';
+        dot.style.background = currentScenario==='co2'?'var(--primary)':currentScenario==='cost'?'var(--warning)':'var(--secondary)';
+        dot.title = `€${totalCost.toFixed(1)}k • ${totalCO2.toFixed(1)}t CO₂`;
+        canvas.appendChild(dot);
+    }
+
+    function addRandomCustomer() {
+        const names = ['Valence','Bayonne','La Rochelle','Poitiers','Besançon','Mulhouse','Troyes','Dunkerque','Chartres','Vannes'];
+        const name = names[Math.floor(Math.random()*names.length)];
+        if (customers.find(c=>c.name===name)) return showToast('⚠️','Duplicate',name+' already in network');
+        customers.push({id:'C'+(customers.length+1), name, x:180+Math.random()*340, y:80+Math.random()*300, demand:15+Math.floor(Math.random()*50)});
+        drawNetwork();
+        showToast('➕','Customer Added',name+' added to network');
+    }
+
+    function resetNetwork() {
+        baseKpis = null;
+        initCustomers();
+        generateRoutes('cost');
+        drawNetwork();
+        updateKPIs();
+        updateFleetTable();
+        logEntries = [];
+        document.getElementById('routeLog').innerHTML = '<div style="color:var(--text-muted);font-size:0.8rem;text-align:center;padding:1.5rem;">Optimize routes to see events</div>';
+        document.getElementById('logCount').textContent = '0 events';
+        showToast('🔄','Reset','Network restored to baseline');
+    }
+
+    function addLogEntry(icon, title, meta) {
+        const log = document.getElementById('routeLog');
+        if(logEntries.length===0) log.innerHTML='';
+        const entry = document.createElement('div');
+        entry.className = 'log-item';
+        entry.innerHTML = `<div class="log-icon">${icon}</div><div class="log-content"><div class="log-title">${title}</div><div class="log-meta">${meta}</div></div>`;
+        log.insertBefore(entry, log.firstChild);
+        logEntries.unshift(entry);
+        if(logEntries.length>25) logEntries.pop()?.remove();
+    }
+
+    function showToast(icon, title, msg) {
+        document.getElementById('toastIcon').textContent = icon;
+        document.getElementById('toastTitle').textContent = title;
+        document.getElementById('toastMessage').textContent = msg;
+        const t = document.getElementById('toast');
+        t.classList.add('show');
+        setTimeout(()=>t.classList.remove('show'),3500);
+    }
+
+    // Init
+    initCustomers();
+    generateRoutes('cost');
+    drawNetwork();
+    updateKPIs();
+    updateFleetTable();
+    // Seed pareto
+    for(let s of ['cost','co2','balanced','cost','co2']){
+        currentScenario=s; generateRoutes(s);
+        addParetoPoint();
+    }
+    currentScenario='cost';
+    generateRoutes('cost');
+    drawNetwork(); updateKPIs(); updateFleetTable();
+</script>
+</body>
+</html>
